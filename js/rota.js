@@ -22,6 +22,15 @@ export function agKur(P) {
   }
   return { N, E, sira };
 }
+/** Dışarıdaki gerçek konumu en yakın yola bağlar (düğüm: D:ben). Yola uzaklığı metre döner. */
+export function konumBagla(G, x, z, enCok) {
+  let y = null, en = 1e9; for (const [a, L] of G.E) if (a[0] === 'D' && a !== 'D:ben') for (const e of L) { if (e.b[0] !== 'D' || e.b === 'D:ben') continue; const p = G.N.get(a), q = G.N.get(e.b), dx = q.x - p.x, dz = q.z - p.z, t = Math.max(.02, Math.min(.98, ((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(p.x + dx * t - x, p.z + dz * t - z); if (d < en) { en = d; y = { a, b: e.b, ad: e.ad, p: [p.x + dx * t, p.y + (q.y - p.y) * t, p.z + dz * t] }; } }
+  if (!y || en > enCok) return en;
+  for (const L of G.E.values()) for (let i = L.length - 1; i >= 0; i--) if (L[i].b === 'D:ben') L.splice(i, 1);
+  G.N.set('D:ben', { id: 'D:ben', k: 'D', x: y.p[0], y: y.p[1], z: y.p[2] }); G.E.set('D:ben', []);
+  for (const b of [y.a, y.b]) { const q = G.N.get(b), m = Math.hypot(q.x - y.p[0], q.y - y.p[1], q.z - y.p[2]); G.E.get('D:ben').push({ b, w: m, m, tip: 'yuru', ad: y.ad, pts: [y.p, [q.x, q.y, q.z]] }); }
+  return en;
+}
 export function enKisa(G, a, hedefler, tercih = 'asansor') {
   const H = new Set([].concat(hedefler)), D = new Map([[a, 0]]), o = new Map(), S = new Set(), Q = [[0, a]];
   while (Q.length) {

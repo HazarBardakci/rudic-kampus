@@ -1,10 +1,11 @@
-// Yön izleri. Göz hizası: yerde ayrı oklar + havada dönüş levhası. Yakın takip: adım noktaları. Kuşbakışı ve önizleme: akan ışıklı ince çizgi.
+// Yön izleri. Göz hizası: yerde ayrı oklar + havada dönüş levhası. Önizleme: içinde beyaz oklar akan şerit. Kuşbakışı ve yakın takip: js/serit.js.
 // Geçilen kısım hiç çizilmez (gölgelendiricide atılır); her bacak tek çizimdir.
 import * as T from 'three';
+import { SERIT_RENK } from './serit.js';
 export const RENK = { kirmizi: '#C8281E', beyaz: '#FFFFFF', laci: '#0C2748' };
 const kis = (v, a, b) => Math.max(a, Math.min(b, v));
-/** g: kişinin yeri · b: bacağın bittiği yer · z: süre · uz: görünen uzaklık · px: 1 css pikselinin 1 m uzaktaki boyu · en: çizgi yarı kalınlığı (px) */
-const U = { g: { value: -9 }, b: { value: 1e9 }, z: { value: 0 }, uz: { value: 14 }, px: { value: .002 }, en: { value: 4.2 }, gc: { value: 0 }, r: { value: new T.Color(RENK.kirmizi) } };
+/** g: kişinin yeri · b: bacağın bittiği yer · z: süre · uz: görünen uzaklık · px: 1 css pikselinin 1 m uzaktaki boyu · en: çizgi yarı kalınlığı (px) · ar: ok aralığı ölçüsü (m) */
+const U = { g: { value: -9 }, b: { value: 1e9 }, z: { value: 0 }, uz: { value: 14 }, px: { value: .002 }, en: { value: 5.2 }, ar: { value: 1 }, gc: { value: 0 }, r: { value: new T.Color(RENK.kirmizi) } };
 const ORTAK = { transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: U };
 const KARE_V = 'attribute vec2 us;attribute float os;varying vec2 q;varying float o;void main(){q=us;o=os;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const BAS = 'varying vec2 q;varying float o;uniform float g,b,z,uz,gc;uniform vec3 r;';
@@ -13,11 +14,9 @@ const okM = new T.ShaderMaterial({ ...ORTAK, vertexShader: KARE_V, fragmentShade
 float ok(vec2 p){vec2 v[4];v[0]=vec2(0.,.66);v[1]=vec2(.56,-.5);v[2]=vec2(0.,-.24);v[3]=vec2(-.56,-.5);float d=dot(p-v[0],p-v[0]),s=1.;for(int i=0;i<4;i++){vec2 A=v[i],B=v[(i+3)%4],e=B-A,w=p-A,k=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(k,k));bvec3 c=bvec3(p.y>=A.y,p.y<B.y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s*=-1.;}return s*sqrt(d);}
 void main(){if(o<g||o>b)discard;float d=ok(q)-.12,w=fwidth(d);float dalga=smoothstep(.62,1.,fract(o*.16-z*.62))*(1.-smoothstep(.985,1.,fract(o*.16-z*.62)));
 vec3 ic=mix(r,vec3(1.,.42,.33),dalga*.75)*(1.+.22*gc);float k=smoothstep(w,-w,d+.105),s=smoothstep(w,-w,d);vec3 c=mix(vec3(1.),ic,k);float g0=.34*(1.-smoothstep(0.,.2,d));c=mix(mix(vec3(.02,.03,.05),r,gc),c,s);float a=mix(g0*mix(1.,1.5,gc),1.,s);if(a<.01)discard;${SON}}` });
-const noktaM = new T.ShaderMaterial({ ...ORTAK, vertexShader: KARE_V, fragmentShader: `${BAS}
-void main(){if(o<g||o>b)discard;float d=length(q)-.74,w=fwidth(d),dalga=smoothstep(.55,1.,fract(o*.13-z*.6));vec3 ic=mix(r,vec3(1.,.45,.36),dalga*.7)*(1.+.22*gc);float s=smoothstep(w,-w,d),k=smoothstep(w,-w,d+.24);vec3 c=mix(vec3(1.),ic,k);float g0=.3*(1.-smoothstep(0.,.24,d));c=mix(mix(vec3(.02,.03,.05),r,gc),c,s);float a=mix(g0,1.,s);if(a<.01)discard;${SON}}` });
 const cizgiM = new T.ShaderMaterial({ ...ORTAK, vertexShader: 'attribute vec2 us;attribute vec2 yn;uniform float px,en;varying vec2 q;varying float m;void main(){q=us;vec4 v=modelViewMatrix*vec4(position,1.);float w=max(.075,-v.z*px*en);m=-v.z*px;v=modelViewMatrix*vec4(position.x+yn.x*w,position.y,position.z+yn.y*w,1.);gl_Position=projectionMatrix*v;}',
-  fragmentShader: `varying vec2 q;varying float m;uniform float g,b,z,gc;uniform vec3 r;void main(){if(q.y<g||q.y>b)discard;float a=abs(q.x),w=fwidth(q.x)*1.2,bo=max(9.,m*95.);float f=fract((q.y-z*bo*.34)/bo),is=smoothstep(.55,.9,f)*(1.-smoothstep(.9,.96,f));
-vec3 c=mix(r*(1.+.2*gc),vec3(1.,.74,.62),is*smoothstep(.62,.1,a));c=mix(c,vec3(1.),smoothstep(.6-w,.6+w,a));gl_FragColor=vec4(c,smoothstep(1.,1.-w,a));\n#include <colorspace_fragment>\n}` });
+  fragmentShader: `varying vec2 q;varying float m;uniform float g,b,z,gc,ar;${SERIT_RENK}
+void main(){if(q.y<g||q.y>b)discard;gl_FragColor=vec4(serit(q.x,q.y,ar,z)*(1.+.12*gc),smoothstep(1.,1.-fwidth(q.x)*1.2,abs(q.x)));\n#include <colorspace_fragment>\n}` });
 /** s uzaklığındaki nokta ve yön (Q: s ile sıralı noktalar) */
 function yer(Q, s, u) { let a = 1, b = Q.length - 1; while (a < b) { const m = (a + b) >> 1; if (Q[m].s < s) a = m + 1; else b = m; } const p = Q[a - 1], q = Q[a], L = q.s - p.s, t = L > 1e-6 ? kis((s - p.s) / L, -.6, 1.6) : 1; for (let i = 0; i < 3; i++) u.p[i] = p.p[i] + (q.p[i] - p.p[i]) * t; return u; }
 /** Kareleri yola serer: her parça yolun kıvrımını ve basamak eğimini izler. */
@@ -54,14 +53,14 @@ export class Iz {
     if (Q.length < 2) return; const dis = k === 'D', y0 = dis ? 0 : this.kot(k), top = Q[Q.length - 1].s - Q[0].s, mrd = Q.some(q => q.tip === 'merdiven');
     const koy = (g, m, kip) => { if (!g) return; const q = new T.Mesh(g, m); q.k = k; q.kip = kip; q.renderOrder = 5; q.frustumCulled = false; q.matrixAutoUpdate = true; this.L.push(q); this.g.add(q); };
     koy(kareler(Q, y0, dis ? .5 : mrd ? .21 : .25, dis ? .56 : mrd ? .23 : .28, dis ? 2.6 : mrd ? .62 : 1.02, Math.min(dis ? 1.2 : .5, top * .3), dis ? .6 : .3, dis ? .07 : .03), okM, 'ok');
-    koy(kareler(Q, y0, dis ? .3 : .125, dis ? .3 : .125, dis ? 1.5 : .58, Math.min(.35, top * .3), .1, dis ? .07 : .03), noktaM, 'nokta'); koy(cizgi(Q, y0, dis ? .1 : .035), cizgiM, 'cizgi');
+    koy(cizgi(Q, y0, dis ? .1 : .035), cizgiM, 'cizgi');
   }
   /** Hangi iz, hangi katlarda: gor(k) → görünür mü */
   goster(kip, gor, yuk) { this.kip = kip; for (const m of this.L) { m.visible = m.kip === kip && gor(m.k); m.position.y = m.k === 'D' ? 0 : yuk(m.k); } }
   donusler(D) { this.D = D; }
   /** Her kare: kişi s'de, kamera kam. */
-  adim(dt, { s, b = 1e9, kam, goz, dis, gece, h }) {
-    U.z.value = (U.z.value + dt) % 1000; U.g.value = s; U.b.value = b; U.gc.value = gece ? 1 : 0; U.uz.value = this.kip === 'nokta' ? (dis ? 26 : 11) : dis ? 34 : 12.5; U.px.value = 2 * Math.tan(kam.fov * Math.PI / 360) / h;
+  adim(dt, { s, b = 1e9, kam, goz, dis, gece, h, uz }) {
+    U.z.value = (U.z.value + dt) % 1000; U.g.value = s; U.b.value = b; U.gc.value = gece ? 1 : 0; U.uz.value = dis ? 34 : 12.5; U.px.value = 2 * Math.tan(kam.fov * Math.PI / 360) / h; if (uz) U.ar.value = Math.max(.075, uz * U.px.value * U.en.value);
     const l = this.levha; let d = null; if (goz && this.D) for (const q of this.D) { const f = q.s - s, uz = q.k === 'D' ? 26 : 7.5; if (f > (q.k === 'D' ? 2.2 : 1) && f < uz) { d = q; break; } }
     const hed = d ? 1 : 0; l.ol = (l.ol || 0) + (hed - (l.ol || 0)) * (1 - Math.exp(-dt * 13)); if (d) { if (l.d !== d) { l.d = d; l.ol = 0; l.material.map = this.dk[d.t] ||= levhaDoku(d.t === 'sol'); l.material.needsUpdate = true; } l.position.set(...d.p); } if (!d || goz === false) l.ol = 0;
     l.visible = l.ol > .02; if (l.visible) { const uz = l.position.distanceTo(kam.position); l.scale.setScalar(l.ol * kis(uz * .13, .26, l.d?.k === 'D' ? 1.9 : .56)); l.quaternion.copy(kam.quaternion); l.position.y += Math.sin(U.z.value * 2.6) * .03; }
