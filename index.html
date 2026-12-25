@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>RUDİC · Rumeli Üniversitesi 3B Kampüs</title>
+<meta name="description" content="Metrobüsten sınıfına kadar 3B yol tarifi: İstanbul Rumeli Üniversitesi Okmeydanı Dijital Kampüsü.">
+<meta name="theme-color" content="#0c2748">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="doku/simge-192.png"><link rel="apple-touch-icon" href="doku/simge-180.png">
+<link rel="preload" href="vendor/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css?v=f979012d">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/","./js/sahne.js":"./js/sahne.js?v=f979012d","./js/rota.js":"./js/rota.js?v=f979012d","./js/dil.js":"./js/dil.js?v=f979012d"}}</script>
+<link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
+</head>
+<body>
+<canvas id="c" aria-label="3B kampüs haritası"></canvas>
+<div id="etiketler"></div><div id="perde"></div>
+
+<header id="ust" class="kart">
+  <button id="marka" data-i-aria="anaEkran"><img src="doku/amblem.webp" width="40" height="40" alt=""><span><b>RUMELİ</b><small>RUDİC</small></span></button>
+  <button id="basSec"><i class="nokta"></i><span id="basAd"></span><svg><use href="#i-asagi"/></svg></button>
+  <button id="araAc"><svg><use href="#i-ara"/></svg><span data-i="nereye"></span></button>
+</header>
+
+<header id="katUst" class="kart" hidden>
+  <button id="katGeri" class="kare" data-i-aria="geri"><svg><use href="#i-geri"/></svg></button><div><small id="katAlt"></small><b id="katAd"></b></div><button id="katAra" class="kare" data-i-aria="ara"><svg><use href="#i-ara"/></svg></button>
+</header>
+
+<div id="sag"><button id="bDil" class="yuv pc" data-i-aria="dilDegis">TR</button><button id="bIsim" class="yuv pc" data-i-aria="etiketler" aria-pressed="true"><svg><use href="#i-etiket"/></svg></button><button id="bTepe" class="yuv pc" data-i-aria="ustten"><svg><use href="#i-kus"/></svg></button><button id="bGece" class="yuv" data-i-aria="gece"><svg><use href="#i-ay"/></svg></button><button id="bSes" class="yuv" data-i-aria="ses" aria-pressed="false"><svg><use href="#i-ses"/></svg></button><button id="bKonum" class="yuv" data-i-aria="konum"><svg><use href="#i-konum"/></svg></button></div>
+<div id="yan"><button id="bPusula" class="yuv" data-i-aria="kuzey"><svg viewBox="0 0 24 24" id="ibre"><path d="M12 2.5 15.6 12H8.4z" fill="#c52a18" stroke="none"/><path d="M12 21.5 8.4 12h7.2z" fill="#9aa8b8" stroke="none"/></svg></button><button id="bArti" class="yuv pc" data-i-aria="yaklas">+</button><button id="bEksi" class="yuv pc" data-i-aria="uzaklas">−</button><button id="bAyar" class="yuv" data-i-aria="ayarlar"><svg><use href="#i-ayar"/></svg></button></div>
+
+<nav id="nav" class="kart"><button data-git="tur" class="bas"><svg><use href="#i-oynat"/></svg><span data-i="tur"></span></button><button data-git="derslik"><svg><use href="#i-derslik"/></svg><span data-i="derslikler"></span></button><button data-git="kafe"><svg><use href="#i-kafe"/></svg><span data-i="kafeterya"></span></button><button data-git="kutuphane"><svg><use href="#i-kitap"/></svg><span data-i="kutuphane"></span></button><button data-git="katlar"><svg><use href="#i-kat"/></svg><span data-i="katlar"></span></button></nav>
+<div id="turBar" class="kart" hidden><div><small data-i="tur"></small><b id="turAd" aria-live="polite"></b></div><button id="turBit" class="ana"><svg><use href="#i-kapat"/></svg><span data-i="turBitir"></span></button><i id="turC"></i></div>
+
+<section id="ayar" class="kart" hidden>
+  <div class="sec" id="dilSec"><button data-dil="tr">TR</button><button data-dil="en">EN</button><button data-dil="ar">ع</button></div>
+  <label><span data-i="etiketler"></span><input type="checkbox" id="aEtiket" checked></label><label><span data-i="renkli"></span><input type="checkbox" id="aRenk" checked></label><label><span data-i="buyukYazi"></span><input type="checkbox" id="aBuyuk"></label><label><span data-i="trafik"></span><input type="checkbox" id="aTrafik" checked></label>
+  <p data-i="kalite"></p><div class="sec" id="kalSec"><button data-kal="oto" data-i="oto"></button><button data-kal="yuksek" data-i="yuksek"></button><button data-kal="dusuk" data-i="hizli"></button></div>
+  <button id="bKus" class="duz"><svg><use href="#i-kus"/></svg><span data-i="ustten"></span></button>
+  <small class="kaynak">Harita verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>
+</section>
+
+<div id="katAlani" hidden>
+  <div id="katCubuk" class="kart" role="tablist"></div>
+  <div id="katSat"><div id="ayirK" class="kart"><button id="bAyir"><svg><use href="#i-kat"/></svg><span></span></button><input id="ayirS" type="range" min="0" max="100" value="0" data-i-aria="ayir"></div><button id="bYol" class="ana" data-i-aria="yolTarifi"><svg><use href="#i-yol"/></svg><span data-i="yolTarifi"></span></button></div>
+</div>
+
+<section id="kart" class="kart" hidden aria-live="polite"></section>
+
+<section id="hud" hidden>
+  <div id="hUst" class="kart"><div id="hOk"></div><div><b id="hM"></b><span id="hT"></span></div><i id="hC"></i></div>
+  <div id="hAlt" class="kart"><div id="hBil"><b id="hSure"></b><small id="hKalan"></small></div>
+    <div id="hBtn"><button id="hGeri" class="yuv" data-i-aria="onceki"><svg><use href="#i-geri"/></svg></button><button id="hOyna" class="yuv koyu" data-i-aria="oynat"><svg><use href="#i-dur"/></svg></button><button id="hIleri" class="yuv" data-i-aria="sonraki"><svg><use href="#i-ileri"/></svg></button><button id="hHiz" class="yuv">1×</button><button id="hBit" data-i="bitir"></button></div>
+    <div class="sec" id="kamSec"><button data-kam="kus" data-i="kus"></button><button data-kam="takip" data-i="takip"></button><button data-kam="goz" data-i="goz"></button></div></div>
+</section>
+<div id="gosterge" hidden><i></i><b></b></div>
+
+<section id="arama" hidden><div id="araUst"><button id="araGeri" class="kare" data-i-aria="geri"><svg><use href="#i-geri"/></svg></button><input id="araG" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div id="araCip"></div><ul id="araL"></ul></section>
+<div id="qrP" hidden><div class="kart"><b data-i="qrBaslik"></b><div id="qrK"></div><small data-i="qrAlt"></small><button id="qrKap" class="ana" data-i="kapat"></button></div></div>
+<div id="bildir" role="status" hidden></div>
+<div id="yukle"><img src="doku/amblem.webp" width="112" height="112" alt=""><b>İstanbul Rumeli Üniversitesi</b><span>Okmeydanı Dijital Kampüsü</span><i><em></em></i></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-ara" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol><symbol id="i-asagi" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-geri" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol><symbol id="i-ileri" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-ay" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-gun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+<symbol id="i-ses" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-konum" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></symbol>
+<symbol id="i-ayar" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-kat" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol><symbol id="i-derslik" viewBox="0 0 24 24"><path d="M3 4.5h18v11H3zM8 20l4-4.5L16 20M7.5 8.5h9M7.5 11.5h5"/></symbol>
+<symbol id="i-kafe" viewBox="0 0 24 24"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h2a2.3 2.3 0 0 1 0 4.6h-2M8.5 3v2.5M12.5 3v2.5"/></symbol><symbol id="i-yol" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.5l7 3 3 7z"/></symbol><symbol id="i-kus" viewBox="0 0 24 24"><path d="M9 4 3.5 6.5v13.5L9 17.5l6 2.5 5.5-2.5V4L15 6.5zM9 4v13.5M15 6.5V20"/></symbol>
+<symbol id="i-oynat" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol><symbol id="i-dur" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></symbol><symbol id="i-paylas" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-3.5L16 7M5 12v7.5h14V12"/></symbol><symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM18 18h2v2h-2z"/></symbol><symbol id="i-kapat" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-degis" viewBox="0 0 24 24"><path d="M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.5 8.5 16 5l3.5 3.5"/></symbol>
+<symbol id="i-duz" viewBox="0 0 24 24"><path d="M12 20V4.5M6 10.5l6-6 6 6"/></symbol><symbol id="i-sag" viewBox="0 0 24 24"><path d="M6 20v-7a4 4 0 0 1 4-4h9M14 4l5 5-5 5"/></symbol><symbol id="i-sol" viewBox="0 0 24 24"><path d="M18 20v-7a4 4 0 0 0-4-4H5M10 4 5 9l5 5"/></symbol><symbol id="i-asansor" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8.5 10 3.5-3.5L15.5 10M8.5 14l3.5 3.5 3.5-3.5"/></symbol><symbol id="i-merdiven" viewBox="0 0 24 24"><path d="M3.5 20h4v-4h4v-4h4V8h5"/></symbol><symbol id="i-varis" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol><symbol id="i-gir" viewBox="0 0 24 24"><path d="M13 4h6v16h-6M3.5 12H14M10 8l4 4-4 4"/></symbol>
+<symbol id="i-kitap" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/></symbol><symbol id="i-etiket" viewBox="0 0 24 24"><path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.200" cy="8.200" r="1.300" fill="currentColor"/></symbol><symbol id="i-metrobus" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="3"/><path d="M4 11h16M12 4v7"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></symbol>
+</defs></svg>
+<script src="vendor/qrcode.min.js" defer></script>
+<script type="module" src="js/uygulama.js?v=f979012d"></script>
+</body>
+</html>
