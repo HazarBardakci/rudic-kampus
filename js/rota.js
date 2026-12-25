@@ -13,7 +13,7 @@ export function agKur(P) {
   for (const k of sira) { const K = P.kat[k]; for (const [ad, [x, z]] of Object.entries(K.dugum)) dugum(k + ':' + ad, k, x, z, K.kot); for (const [a, b] of K.yol) bag(k + ':' + a, k + ':' + b); }
   bag('D:giris', 'Z:dis', { ad: 'Ana giriş' });
   // asansör: kabin merkezi her katta aynı düşey
-  const as = sira.filter(k => k !== 'C'), cx = (1095 - 1100) * PX, cz = (509 - 700) * PX;
+  const as = sira.filter(k => k !== 'C'), cx = (1122 - 1100) * PX, cz = (509 - 700) * PX;
   for (let i = 0; i < as.length; i++) for (let j = i + 1; j < as.length; j++) { const a = N.get(as[i] + ':AS'), b = N.get(as[j] + ':AS'); bag(a.id, b.id, { tip: 'asansor', w: 26 + 3 * (j - i), pts: [[a.x, a.y, a.z], [cx, a.y, cz], [cx, b.y, cz], [b.x, b.y, b.z]] }); }
   for (let i = 0; i < sira.length - 1; i++) {
     const k = sira[i], u = sira[i + 1], K = P.kat[k], y0 = K.kot, H = P.kat[u].kot - y0, n = RIHT[k], s = n === 17 ? 3 : 4, M = K.merdiven, X = d => M.alt[0] - d * PX, f = r => y0 + H * r / n, zu = M.ust[1];
