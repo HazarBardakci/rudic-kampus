@@ -4,6 +4,7 @@ import { Serit } from './serit.js';
 import { Asansor } from './asansor.js';
 import { benBagla, konumBagla, agKur, rota, konum, enKisa } from './rota.js';
 import { Takip, rotadaYer, AYAR } from './takip.js';
+import { binaArkasi, odaArkasi } from './gizle.js';
 import { Deneme, Sensor, izinIste, qrAyir, qrTara, gpsIzle } from './canli.js';
 import { t, yer, dil, dilSec, DIL } from './dil.js';
 const $ = s => document.querySelector(s), ek = (e, h) => { const d = document.createElement(e); if (h != null) d.innerHTML = h; return d; }, ik = a => `<svg><use href="#i-${a}"/></svg>`, kis = (v, a, b) => Math.max(a, Math.min(b, v)), kacis = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -74,10 +75,16 @@ const kutu = (x0, x1, y0, y1, z0, z1) => { const L = []; for (const x of [x0, x1
 const E = { k: $('#etiketler'), L: [] };
 function etiketKur(L) { E.k.replaceChildren(); E.L = L.map(o => { const d = ek(o.git ? 'button' : 'div', o.h); d.className = 'et ' + (o.c || ''); if (o.git) d.onclick = o.git; E.k.append(d); return { ...o, d, w: d.offsetWidth, hh: d.offsetHeight }; }); S.istek = true; }
 const _v = new T.Vector3();
+/** Yazı bir binanın ya da (göz hizasında) odanın arkasında mı: duvarın içinden yazı görünmez */
+function arkada(p) {
+  const c = S.kam.position, k = Y && gozde() ? Y.c?.k : null; if (P.kat[k]) return odaArkasi(P.kat[k].oda.filter(o => o.p && !ACIK_TUR.includes(o.tur)), c.x, c.z, p[0], p[2]);
+  return S.disAcik && binaArkasi(C.kutle || [], c.x, c.y, c.z, p[0], p[1], p[2]);
+}
+const ACIK_TUR = ['koridor', 'dikey', 'bosluk', 'fuaye', 'giris'];
 function etiketCiz() {
   const w = innerWidth, h = innerHeight, dolu = [], yt = yatay(), ust = yt ? 8 : haritada() ? (TUR ? 8 : $('#ust').offsetHeight + 16) : 66, alt = yt ? h - 8 : Dm.mod === 'rota' ? $('#kart').offsetTop - 4 : h - 70;
   for (const o of E.L) {
-    const p = typeof o.p === 'function' ? o.p() : o.p; let g = !!p; if (g) { _v.set(p[0], p[1], p[2]); const uz = _v.distanceTo(S.kam.position); _v.project(S.kam); g = _v.z < 1 && uz < (o.uz || 1e9); }
+    const p = typeof o.p === 'function' ? o.p() : o.p; let g = !!p; if (g) { _v.set(p[0], p[1], p[2]); const uz = _v.distanceTo(S.kam.position); _v.project(S.kam); g = _v.z < 1 && uz < (o.uz || 1e9) && !arkada(p); }
     let x, y; if (g) { x = (_v.x + 1) / 2 * w - (o.sol ? 0 : o.w / 2); y = (1 - _v.y) / 2 * h - (o.orta ? o.hh / 2 : o.hh + 6); if (o.kelep) { x = kis(x, 6, w - o.w - (Dm.mod === 'rota' ? 66 : 6)); if (Dm.mod === 'rota') y = kis(y, ust + 2, alt - o.hh - 4); } g = x > -o.w * .4 && x < w - o.w * .6 && y > (o.c === 'ben' ? 0 : ust) && y < alt; }
     if (g && !o.once) for (const b of dolu) if (x < b[2] + 3 && x + o.w > b[0] - 3 && y < b[3] + 2 && y + o.hh > b[1] - 2) { g = false; break; }
     if (g) { dolu.push([x, y, x + o.w, y + o.hh]); o.d.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; } if (o.g !== g) { o.g = g; o.d.classList.toggle('sak', !g); }
@@ -328,12 +335,15 @@ function canliIc(id) {
 }
 const yakinRota = tk => { tk.rotada = (p, q) => { const A = G.N.get(p), B = G.N.get(q); return rotadaYer(R, A.k, (A.x + B.x) / 2, (A.z + B.z) / 2, Y?.s).d < .3; }; };
 /** Bina dışı: konum GPS'ten, yön pusuladan. Kapıda "Binaya girdim" ile bina içi takibe geçilir. */
-function canliDis() { const tk = new Takip(G); yakinRota(tk); if (basDugum(Dm.bas)[0] !== 'D') Dm.bas = 'mb'; R = rota(G, P, basDugum(Dm.bas), hedefD(), Dm.tercih); R.B = bacakKur(R); Bi = 0; tk.yon = rotaYon(0); bildir(t('konumAra')); yuru('takip', 0, true, canliDurum(tk, true)); }
+function canliDis() { const tk = new Takip(G); yakinRota(tk); const n = canliDurum(tk, true); n.yr = 0; tk.disari = (boy, yon) => { if (Y?.cn !== n || !n.ilk) return 0; const c = Math.cos(rotaYon(Y.s) - yon), m = Math.abs(c) > .35 ? boy * c : 0; n.yr += boy; n.s = kis((n.s ?? Y.s) + m, 0, Math.max(0, R.dis - .5)); Y.hedefS = n.s; S.istek = true; return Math.abs(m); }; if (basDugum(Dm.bas)[0] !== 'D') Dm.bas = 'mb'; R = rota(G, P, basDugum(Dm.bas), hedefD(), Dm.tercih); R.B = bacakKur(R); Bi = 0; tk.yon = rotaYon(0); bildir(t('konumAra')); yuru('takip', 0, true, n); }
 function gpsGeldi(n, c) {
   if (Y?.cn !== n || !n.dis) return; const [x, z] = gpsXZ(c), dg = c.accuracy || 10; n.gps = kis(dg, 3, 30); let en = 1e9, s = 0;
   if (n.ilk) for (let i = 1; i < R.Q.length; i++) { const a = R.Q[i - 1], b = R.Q[i]; if (b.k !== 'D') break; const dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2], u = kis(((x - a.p[0]) * dx + (z - a.p[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(a.p[0] + dx * u - x, a.p[2] + dz * u - z); if (d < en) { en = d; s = a.s + (b.s - a.s) * u; } }
-  if (en > 18 + Math.min(25, dg)) { const d = konumBagla(G, x, z, 90); if (d > 90) { if (d > 700) { bildir(t('uzakCanli')); return bitir(); } if (!n.uz_) bildir(t('rotaDisi')); n.uz_ = true; return; } const ilk = !n.ilk; n.ilk = true; yeniRota('D:ben', !ilk); s = 0; }
-  n.uz_ = false; Y.hedefS = Math.min(s, Math.max(0, R.dis - .5)); if (R.dis - s < 14 && !n.kapida) { n.kapida = true; bildir(t('kapidasin')); } S.istek = true;
+  if (en > 18 + Math.min(25, dg)) { const d = konumBagla(G, x, z, 90); if (d > 90) { if (d > 700) { bildir(t('uzakCanli')); return bitir(); } if (!n.uz_) bildir(t('rotaDisi')); n.uz_ = true; return; } const ilk = !n.ilk; n.ilk = true; yeniRota('D:ben', !ilk); s = 0; n.s = n.kal = null; } n.ilk = true;
+  n.uz_ = false; { // GPS adımlarla birleşir: dururken GPS titremesi figürü oynatmaz, yürürken adımlar arayı doldurur
+    const f = s - (n.s ?? s), yur = n.yr - (n.y0 ?? -1) > .5; n.y0 = n.yr; n.s = n.s == null || n.yonsuz || Math.abs(f) > 25 + dg ? s : n.s + f * kis(5 / dg, .12, .6) * (yur ? 1 : .08); n.s = kis(n.s, 0, Math.max(0, R.dis - .5)); Y.hedefS = n.s;
+    if (dg <= 12 && !n.yonsuz) { if (!n.kal || s < n.kal[0]) n.kal = [s, n.yr]; else if (s - n.kal[0] > 45 && n.yr - n.kal[1] > 30) { const o = (s - n.kal[0]) / (n.yr - n.kal[1]), g = n.girdi; n.kal = [s, n.yr]; if (g && o > .7 && o < 1.4) { g.boy = kis(g.boy * (1 + (o - 1) * .5), .5, .9); sakla('adim', g.boy.toFixed(2)); } } } // adım boyu GPS ile kendiliğinden ayarlanır, yalnız bu telefonda kalır
+  } if (R.dis - s < 14 && !n.kapida) { n.kapida = true; bildir(t('kapidasin')); } S.istek = true;
 }
 /** Hedef aynı kalır, yol verilen düğümden yeniden kurulur */
 function yeniRota(id, haber) { const y = rota(G, P, id, hedefD(), Dm.tercih); if (!y) return false; R = y; R.B = bacakKur(y); Bi = 0; rotaKur(); hudOnce = ''; Y.ad = -1; Y.s = 0; Y.hedefS = null; if (haber) bildir(t('yeniRota')); return true; }
@@ -350,13 +360,13 @@ function canliKare(dt) {
   if (n.dis) { konum(R, Y.s, c); n.bl = (n.bl ?? 8) + ((n.gps ?? 8) - (n.bl ?? 8)) * (1 - Math.exp(-dt * 4)); daire.position.set(c.x, c.y + .12, c.z); }
   else {
     const g = tk.kare(dt); Object.assign(c, { x: g.x, y: P.kat[tk.k].kot, z: g.z, k: tk.k, tip: 'yuru', ka: null, kb: null, dus: false }); let r = rotadaYer(R, tk.k, g.x, g.z, Y.s);
-    if (r.d > AYAR.sapma && !Y.vd) { const p = tk.yer; if (yeniRota(benBagla(G, { a: tk.a, b: tk.b, p: [p.x, p.y, p.z] }), true)) r = rotadaYer(R, tk.k, g.x, g.z, 0); } if (!Y.vd) Y.s = r.s;
+    if (r.d <= AYAR.sapma) n.sap = null; else n.sap ??= tk.yol; if (n.sap != null && (tk.yol - n.sap > 1.2 || r.d > 3) && !Y.vd) { n.sap = null; const p = tk.yer; if (yeniRota(benBagla(G, { a: tk.a, b: tk.b, p: [p.x, p.y, p.z] }), true)) r = rotadaYer(R, tk.k, g.x, g.z, 0); } if (!Y.vd) Y.s = r.s;
     n.bl = (n.bl ?? tk.belirsiz) + (tk.belirsiz - (n.bl ?? tk.belirsiz)) * (1 - Math.exp(-dt * 4)); daire.position.set(g.x, S.katY(tk.k) + .045, g.z); if (tk.belirsiz > AYAR.sinir && !n.uyari) { n.uyari = true; canliDugme(); bildir(t('konumZayif')); }
-    if (!Y.vd && R.m - Y.s < .6 && Dm.hedef.k === tk.k) { Y.vd = true; tk.dur = true; varis(); }
+    if (!Y.vd && R.m - Y.s < kis(tk.belirsiz * .7, .6, 1.5) && Dm.hedef.k === tk.k) { Y.vd = true; tk.dur = true; varis(); }
     if (!Y.vd && !tk.dur) { const a = R.ad.find(q => (q.t === 'asansor' || q.t === 'merdiven') && q.s > Y.s - .4); if (a && a.k === tk.k && a.s - Y.s < kis(tk.belirsiz * .5, .8, 2) && (n.soru == null || tk.yol - n.soru > 3)) katSor(a); }
   }
   { const f = Math.cos(rotaYon(Y.s) - tk.yon); n.ters = R.m - Y.s > 1 && f < (n.ters ? -.3 : -.6); } // rota arkada kaldı
-  daire.scale.setScalar(n.bl); daire.visible = Y.ek !== 'goz'; const b = `±${Math.max(1, Math.round(n.bl))} m`; if (n.yz !== b) { n.yz = b; $('#hBel').textContent = b; } return c;
+  daire.scale.setScalar(n.bl); daire.visible = Y.ek !== 'goz'; const ad_ = n.girdi.say?.top, b = (ad_ ? t('adimN', ad_) + ' · ' : '') + `±${Math.max(1, Math.round(n.bl))} m`; if (n.yz !== b) { n.yz = b; $('#hBel').textContent = b; } return c;
 }
 /** Asansör ve merdivende takip durur; inilen kat sorulur. a: rotadaki asansör/merdiven adımı (yoksa kişi kendi istedi) */
 function katSor(a) {

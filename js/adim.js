@@ -1,20 +1,31 @@
 // Adım sayma ve pusula hesabı. Saf hesap: tarayıcı olaylarını js/canli.js getirir, denemesi test/adim.test.js.
 
-/** İvmenin büyüklüğünden adım sayar (telefonun duruşundan bağımsız). ekle() o anda sayılan adım sayısını döner. */
+/**
+ * Bir ayak basışı = bir adım. Dikey ivmede her basış bir tepe ve ardından bir çukur bırakır; adım çukura inerken sayılır.
+ * Tek adımdan sonra gövde ve el bir süre sallanır: sönen sallantı (öncekinden belirgin küçük tepe) adım değildir.
+ * Hiçbir zaman toplu adım eklenmez, geriye dönük sayılmaz.
+ */
 export class AdimSayar {
-  constructor() { this.yer = null; this.y = 0; this.y2 = 0; this.t = 0; this.tepe = 0; this.ust = false; this.son = -9; this.ort = 1.6; this.seri = 0; this.top = 0; }
-  /** m: ivme büyüklüğü (m/s²) · t: saniye */
-  ekle(m, t) {
-    if (this.yer === null) { this.yer = m; this.t = t; return 0; } const dt = Math.min(.1, Math.max(.001, t - this.t)); if (t - this.t > 1) this.seri = 0; this.t = t;
-    this.yer += (m - this.yer) * (1 - Math.exp(-dt / .9)); const a = 1 - Math.exp(-dt * 2 * Math.PI * 4.2); this.y += (m - this.yer - this.y) * a; this.y2 += (this.y - this.y2) * a; const v = this.y2; // yerçekimi çıkar, yüksek titreşim süzülür
-    if (t - this.son > 1.6) { this.seri = 0; this.ort += (1.2 - this.ort) * dt; }
-    const esik = Math.max(.38, this.ort * .42);
-    if (v > esik) { this.ust = true; if (v > this.tepe) this.tepe = v; return 0; }
-    if (!this.ust || v > 0) return 0; const tp = this.tepe, ara = t - this.son; this.ust = false; this.tepe = 0; if (ara < .28) return 0;
-    this.ort += (Math.min(tp, 6) - this.ort) * .2; this.seri = ara < 1.2 ? this.seri + 1 : 1; this.son = t;
-    const n = this.seri < 3 ? 0 : this.seri === 3 ? 3 : 1; this.top += n; return n; // tek sarsıntı adım değildir: üç düzenli vuruşta başlar, ilk ikisini de ekler
+  constructor() { this.g = null; this.t = 0; this.y1 = 0; this.y2 = 0; this.cukur = 0; this.tepe = 0; this.tt = 0; this.yon = 0; this.son = -9; this.ref = 0; this.ara = 0; this.seri = 0; this.top = 0; this.don = 0; this.kat = 1; }
+  /**
+   * a: yerçekimi dâhil ivme [x, y, z] m/s² · t: ölçüm anı (sn) · don: dönme hızı (rad/sn) · dog: yerçekimsiz ivme [x, y, z] (varsa)
+   * O anda adım atıldıysa 1, yoksa 0 döner.
+   */
+  ekle(a, t, don = 0, dog = null) {
+    if (this.g && t <= this.t) return 0; const dt = this.g ? t - this.t : 0; this.t = t; if (!this.g || dt > .5) { this.g = dog ? a.map((v, i) => v - dog[i]) : [...a]; this.y1 = this.y2 = 0; this.cukur = this.tepe = 0; this.yon = 0; return 0; }
+    const kg = 1 - Math.exp(-dt / (dog ? .15 : .8)); for (let i = 0; i < 3; i++) this.g[i] += ((dog ? a[i] - dog[i] : a[i]) - this.g[i]) * kg;
+    const G = Math.hypot(...this.g) || 1, dik = (a[0] * this.g[0] + a[1] * this.g[1] + a[2] * this.g[2]) / G - G; // yalnız yukarı-aşağı bileşen: yana sallama karışmaz, telefonun duruşu fark etmez
+    this.don = Math.max(don, this.don * Math.exp(-dt / .25));
+    const k = 1 - Math.exp(-dt * 2 * Math.PI * SUZ); this.y1 += (dik - this.y1) * k; this.y2 += (this.y1 - this.y2) * k; const v = this.y2, bos = t - this.son; if (bos > 1.5) { this.ref *= Math.exp(-dt / .5); this.seri = 0; this.ara = 0; }
+    if (this.yon <= 0) { if (v < this.cukur) this.cukur = v; else if (v - this.cukur > .25) { this.yon = 1; this.tepe = v; this.tt = t; } return 0; }
+    if (v > this.tepe) { this.tepe = v; this.tt = t; return 0; } const boy = this.tepe - this.cukur; if (this.tepe - v < Math.max(.25, boy * .4)) return 0;
+    const once = this.cukur; this.yon = -1; this.cukur = v; const aralik = this.tt - this.son, dur = this.seri === 0;
+    if (boy < Math.max(dur ? ILK : EN_AZ, this.ref * ORAN) || this.tepe < .3 || aralik < Math.max(.33, this.ara * .6) || this.don > (dur ? 1.3 : 3.2)) return 0;
+    if (!dur) { this.ara = this.ara ? this.ara + (Math.min(1, aralik) - this.ara) * .35 : Math.min(1, aralik); } this.ref = this.ref > .3 ? this.ref + (boy - this.ref) * .45 : boy; this.seri++; this.son = this.tt; this.top++;
+    this.kat = this.ara ? Math.max(.8, Math.min(1.15, 1 + .32 * (1 / this.ara - 1.75))) : .9; return 1; // hızlı yürüyenin adımı uzar, yavaşınki kısalır
   }
 }
+const SUZ = 3.2, ILK = .9, EN_AZ = .8, ORAN = .62;
 const R = Math.PI / 180, sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Telefon yatık da dik de tutulsa baktığı yön: üst kenar ile arka kameranın yatay toplamı. Kuzeyden saat yönüne derece döner. */
 export function duruYon(alpha, beta, gamma, ekran = 0) { // ekran: screen.orientation.angle
@@ -28,16 +39,20 @@ export const MANYETIK = 6;
 /** Pusula derecesi (manyetik) → harita açısı atan2(dx, dz) */
 export const haritaYon = d => sar((HARITA_KUZEY - d - MANYETIK) * R);
 
-/** Hızlı ama kayan dönüş duyusu ile yavaş ama mutlak pusulayı birleştirir. Çıktı harita açısıdır. */
+/** Hızlı ve titremeyen dönüş duyusu (jiroskop) ile yavaş ama mutlak pusulayı birleştirir. Çıktı harita açısıdır. */
 export class Yonelim {
-  constructor() { this.f = null; this.g = null; this.duz = 0; this.oto = 0; }
+  constructor() { this.f = null; this.g = 0; this.duz = 0; this.T = 0; this.bozuk = 0; }
   /** duru: duruYon() sonucu · pusula: mutlak derece (yoksa null) · guven: 0…1 */
-  ekle(duru, pusula, guven, dt) { this.g = duru; if (pusula == null) return; const h = sar((pusula - duru) * R); if (this.f === null) this.f = h; else this.f = sar(this.f + sar(h - this.f) * (1 - Math.exp(-dt * .8 * guven))); }
+  ekle(duru, pusula, guven, dt) {
+    this.g = duru; if (pusula == null) return; const h = sar((pusula - duru) * R); if (this.f === null) { this.f = h; return; } this.T += dt;
+    const d = sar(h - this.f); let hiz = this.T < 2 ? 1.5 : .12; if (this.T >= 2 && Math.abs(d) > .5) { this.bozuk += dt; hiz = this.bozuk > 6 ? .5 : .01; } else this.bozuk = 0; // demir kapı, asansör, dolap pusulayı kısa süre şaşırtır: dönüş duyusu taşır; fark kalıcıysa pusula haklıdır
+    this.f = sar(this.f + d * (1 - Math.exp(-dt * hiz * guven)));
+  }
+  /** Dönüş duyusunun kaynağı değişti: pusulayla yeniden hizalanır */
+  bastan() { this.f = null; this.T = 0; this.bozuk = 0; }
   get hazir() { return this.f !== null; }
-  get yon() { return this.f === null ? 0 : sar(haritaYon(this.g + this.f / R) + this.duz + this.oto); }
+  get yon() { return this.f === null ? 0 : sar(haritaYon(this.g + this.f / R) + this.duz); }
   /** Yönü düzelt: şu an bakılan yön bu açı olsun */
-  hizala(yon) { this.oto = 0; this.duz = 0; this.duz = sar(yon - this.yon); }
+  hizala(yon) { this.duz = 0; this.duz = sar(yon - this.yon); }
   cevir(d) { this.duz = sar(this.duz + d); }
-  /** Koridorda düz yürürken küçük sapma kendiliğinden azalır (en çok 20°) */
-  ogren(fark) { if (Math.abs(fark) < .55) this.oto = Math.max(-.35, Math.min(.35, this.oto + fark * .06)); }
 }
