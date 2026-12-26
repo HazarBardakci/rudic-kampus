@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>RUDİC duvar QR kodları</title><link rel="icon" type="image/png" href="doku/simge-192.png">
+<style>
+@font-face{font-family:Manrope;src:url(vendor/manrope.woff2) format("woff2");font-weight:200 800}
+*{box-sizing:border-box}body{margin:0;font:600 16px/1.45 Manrope,system-ui,sans-serif;color:#0c2748;background:#eceff4}
+header{max-width:210mm;margin:0 auto;padding:24px 16px 8px}header h1{font-size:24px;margin:0 0 6px}header p{margin:0 0 14px}
+button{font:800 16px Manrope,sans-serif;background:#c8281e;color:#fff;border:0;border-radius:14px;min-height:48px;padding:0 22px;cursor:pointer}
+section{width:min(210mm,100%);min-height:296mm;margin:16px auto;background:#fff;padding:18mm 16mm;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:space-between}
+section h2{font-size:44px;line-height:1.1;margin:0;font-weight:800}section h3{font-size:24px;margin:6px 0 0;color:#c8281e}
+.k{width:min(120mm,100%);aspect-ratio:1;padding:0}.k img,.k canvas{width:100%!important;height:100%!important;image-rendering:pixelated}
+section p{font-size:22px;margin:0;font-weight:800}section small{display:block;font-size:15px;font-weight:600;margin-top:4px}code{font:600 13px ui-monospace,monospace;color:#5a6880}
+@media print{@page{size:A4;margin:0}body{background:#fff}header{display:none}section{margin:0;width:210mm;height:296mm;min-height:0;break-after:page}section:last-child{break-after:auto}}
+</style></head><body>
+<header><h1>Duvar QR kodları</h1><p>Her sayfa bir noktaya aittir. Kodu göz hizasında, sayfanın altında yazan yere asın. Başka yere asılan kod konumu yanlış gösterir.</p><button onclick="print()">Yazdır</button></header>
+<main></main>
+<script src="vendor/qrcode.min.js"></script>
+<script>
+// Adres yayındaki sitedir; başka adrese basmak için qr.html?adres=https://…
+const adres = new URLSearchParams(location.search).get('adres') || 'https://hazarbardakci.github.io/rudic-kampus/';
+fetch('model/plan.json').then(r => r.json()).then(P => { for (const q of P.qr) {
+  const kod = `RUDIC:${q.k}:${q.n}`, s = document.createElement('section'), ekle = (ad, y, k = s) => { const e = document.createElement(ad); if (y) e.textContent = y; k.append(e); return e; };
+  const b = ekle('div'); ekle('h2', P.kat[q.k].ad, b); ekle('h3', q.ad, b); const k = ekle('div'); k.className = 'k'; new QRCode(k, { text: `${adres}?qr=${kod}`, width: 720, height: 720, correctLevel: QRCode.CorrectLevel.Q });
+  const a = ekle('div'); ekle('p', 'Buradasın. Okut, yolunu canlı izle.', a); ekle('small', 'You are here. Scan to follow your route live.', a); ekle('code', kod, a); document.querySelector('main').append(s);
+} });
+</script></body></html>

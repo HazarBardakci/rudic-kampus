@@ -3,7 +3,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 
-export const SURUM = '619c479b';
+export const SURUM = 'a9d90da7';
 const v = f => f + '?v=' + SURUM, AT = 2.2 * Math.PI;
 const tekrar = async (f, n = 3) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i >= n) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); } }; // zayıf bağlantıda yeniden dene
 const BAYER = 'float bayer(vec2 p){ivec2 q=ivec2(p)&3;int x=q.x^q.y;return (float(((x&1)<<3)|((q.y&1)<<2)|((x&2))|((q.y&2)>>1))+.5)/16.;}';
